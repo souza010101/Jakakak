@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Foto Automática da Turma</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #0a0a0a;
+            color: white;
+            font-family: 'Arial', sans-serif;
+            text-align: center;
+            overflow-x: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(90deg, #ff0080, #00ff80);
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+        }
+        
+        h1 {
+            font-size: 2.8em;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.7);
+        }
+        
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px;
+        }
+        
+        .camera-section {
+            position: relative;
+            margin: 30px auto;
+            width: 90%;
+            max-width: 800px;
+            border-radius: 25px;
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(0,255,128,0.3);
+            border: 5px solid #00ff80;
+        }
+        
+        #video {
+            width: 100%;
+            display: block;
+            transform: scaleX(-1); /* Espelho para selfie */
+            background: black;
+        }
+        
+        .detection-box {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 300px;
+            height: 300px;
+            border: 4px solid #ff0080;
+            border-radius: 50%;
+            pointer-events: none;
+            box-shadow: 0 0 30px #ff0080;
+            z-index: 10;
+        }
+        
+        .controls {
+            background: rgba(255,255,255,0.1);
+            padding: 25px;
+            border-radius: 20px;
+            margin: 30px auto;
+            max-width: 600px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .status {
+            font-size: 1.5em;
+            margin: 20px;
+            padding: 15px;
+            border-radius: 15px;
+            background: rgba(0,0,0,0.5);
+            display: inline-block;
+            min-width: 300px;
+        }
+        
+        .status.on {
+            background: rgba(0,255,0,0.2);
+            color: #00ff80;
+            border: 2px solid #00ff80;
+        }
+        
+        .status.off {
+            background: rgba(255,0,0,0.2);
+            color: #ff0080;
+            border: 2px solid #ff0080;
+        }
+        
+        .counter {
+            font-size: 4em;
+            font-weight: bold;
+            margin: 20px;
+            text-shadow: 0 0 20px #00ffff;
+            color: #00ffff;
+        }
+        
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 20px;
+            margin: 40px 0;
+            padding: 30px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 25px;
+            min-height: 200px;
+        }
+        
+        .photo {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 15px;
+            border: 3px solid #ff0080;
+            box-shadow: 0 5px 15px rgba(255,0,128,0.4);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .photo:hover {
+            transform: scale(1.08);
+            box-shadow: 0 10px 25px rgba(255,0,128,0.7);
+        }
+        
+        .photo.new {
+            animation: photoFlash 0.8s;
+        }
+        
+        @keyframes photoFlash {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin: 30px 0;
+        }
+        
+        button {
+            padding: 18px 35px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 200px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(90deg, #ff0080, #ff6b00);
+            color: white;
+            box-shadow: 0 5px 20px rgba(255,0,128,0.4);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(90deg, #00b4db, #0083b0);
+            color: white;
+            box-shadow: 0 5px 20px rgba(0,180,219,0.4);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(90deg, #ff416c, #ff4b2b);
+            color: white;
+            box-shadow: 0 5px 20px rgba(255,65,108,0.4);
+        }
+        
+        button:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .instructions {
+            background: rgba(255,255,255,0.08);
+            padding: 25px;
+            border-radius: 20px;
+            margin: 30px auto;
+            max-width: 800px;
+            text-align: left;
+            border-left: 5px solid #00ff80;
+        }
+        
+        .instructions h3 {
+            color: #00ff80;
+            margin-bottom: 15px;
+        }
+        
+        .instructions ol {
+            margin-left: 20px;
+            line-height: 1.8;
+        }
+        
+        .instructions li {
+            margin: 10px 0;
+            padding-left: 10px;
+        }
+        
+        .auto-info {
+            background: rgba(255,215,0,0.15);
+            border: 2px solid gold;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px auto;
+            max-width: 700px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255,215,0,0.4); }
+            70% { box-shadow: 0 0 0 20px rgba(255,215,0,0); }
+            100% { box-shadow: 0 0 0 0 rgba(255,215,0,0); }
+        }
+        
+        .face-detected {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,255,0,0.2);
+            color: #00ff00;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: bold;
+            display: none;
+            border: 2px solid #00ff00;
+            z-index: 100;
+        }
+        
+        @media (max-width: 768px) {
+            .gallery {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .camera-section {
+                width: 95%;
+            }
+            
+            .detection-box {
+                width: 250px;
+                height: 250px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🤖 CAPTURA AUTOMÁTICA DE FOTOS</h1>
+        <p class="subtitle">Posicione seu rosto no círculo vermelho - A foto será tirada automaticamente!</p>
+    </div>
+    
+    <div class="container">
+        <div class="auto-info">
+            <h2>⚠️ MODO AUTOMÁTICO ATIVADO</h2>
+            <p>O sistema detecta rostos e tira foto automaticamente a cada 3 segundos.</p>
+            <p>Não é necessário clicar em nada!</p>
+        </div>
+        
+        <div class="face-detected" id="faceDetected">
+            👤 ROSTO DETECTADO - FOTO EM 3... 2... 1...
+        </div>
+        
+        <div class="camera-section">
+            <video id="video" autoplay playsinline></video>
+            <div class="detection-box"></div>
+        </div>
+        
+        <div class="status on" id="status">
+            ✅ SISTEMA ATIVO - Aguardando rostos...
+        </div>
+        
+        <div class="counter" id="counter">0</div>
+        <p style="font-size: 1.2em; margin-bottom: 30px;">fotos capturadas</p>
+        
+        <div class="buttons">
+            <button class="btn-primary" onclick="toggleAutoMode()" id="autoBtn">
+                ⏸️ PAUSAR MODO AUTOMÁTICO
+            </button>
+            <button class="btn-secondary" onclick="downloadAllPhotos()">
+                💾 BAIXAR TODAS AS FOTOS
+            </button>
+            <button class="btn-danger" onclick="clearAllPhotos()">
+                🗑️ LIMPAR TODAS AS FOTOS
+            </button>
+        </div>
+        
+        <div class="instructions">
+            <h3>📋 COMO FUNCIONA:</h3>
+            <ol>
+                <li><strong>Posicione seu rosto</strong> dentro do círculo vermelho</li>
+                <li><strong>Espere 3 segundos</strong> - a foto será tirada automaticamente</li>
+                <li><strong>Mude de posição</strong> para tirar outra foto</li>
+                <li><strong>As fotos aparecem automaticamente</strong> na galeria abaixo</li>
+                <li><strong>Clique em "BAIXAR"</strong> para salvar todas as fotos</li>
+            </ol>
+            <p style="margin-top: 15px; color: #ff9999;">
+                <strong>💡 Dica:</strong> Fique parado por 3 segundos dentro do círculo para a foto ser capturada.
+            </p>
+        </div>
+        
+        <h2 style="margin: 40px 0 20px 0; color: #00ffff; font-size: 2em;">
+            🖼️ GALERIA DE FOTOS AUTOMÁTICAS
+        </h2>
+        
+        <div class="gallery" id="gallery">
+            <!-- As fotos aparecerão aqui automaticamente -->
+            <div style="grid-column: 1 / -1; text-align: center; padding: 50px; color: #666;">
+                <div style="font-size: 4em;">📁</div>
+                <p style="font-size: 1.5em; margin-top: 20px;">Aguardando a primeira foto...</p>
+                <p>Posicione seu rosto no círculo vermelho acima</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Incluir a biblioteca de detecção facial -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.11.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/face-detection@1.0.0/dist/face-detection.min.js"></script>
+
+    <script>
+        // ============================================
+        // VARIÁVEIS GLOBAIS
+        // ============================================
+        let mediaStream = null;
+        let photos = [];
+        let autoMode = true;
+        let lastCaptureTime = 0;
+        let faceDetector = null;
+        let isDetecting = false;
+        
+        // ============================================
+        // 1. INICIAR CÂMERA
+        // ============================================
+        async function startCamera() {
+            try {
+                console.log("🚀 Iniciando câmera...");
+                
+                const video = document.getElementById('video');
+                
+                // Configurações da câmera
+                const constraints = {
+                    video: {
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                        facingMode: 'user',
+                        frameRate: { ideal: 30 }
+                    },
+                    audio: false
+                };
+                
+                // Obter stream da câmera
+                mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = mediaStream;
+                
+                // Aguardar o vídeo estar pronto
+                await new Promise(resolve => {
+                    video.onloadedmetadata = () => {
+                        video.play();
+                        resolve();
+                    };
+                });
+                
+                console.log("✅ Câmera iniciada com sucesso!");
+                document.getElementById('status').textContent = "✅ SISTEMA ATIVO - Detectando rostos...";
+                
+                // Iniciar detecção facial
+                initFaceDetection();
+                
+            } catch (error) {
+                console.error("❌ Erro na câmera:", error);
+                document.getElementById('status').textContent = "❌ ERRO - Recarregue a página e permita a câmera";
+                document.getElementById('status').className = "status off";
+                
+                alert("Permita o uso da câmera e recarregue a página!");
+            }
+        }
+        
+        // ============================================
+        // 2. INICIAR DETECÇÃO FACIAL
+        // ============================================
+        async function initFaceDetection() {
+            try {
+                console.log("🔍 Iniciando detecção facial...");
+                
+                // Carregar modelo de detecção facial
+                const model = faceDetection.SupportedModels.MediaPipeFaceDetector;
+                const detectorConfig = {
+                    runtime: 'tfjs',
+                    maxFaces: 1,
+                    modelType: 'short'
+                };
+                
+                faceDetector = await faceDetection.createDetector(model, detectorConfig);
+                console.log("✅ Detector facial carregado!");
+                
+                // Iniciar loop de detecção
+                detectFaces();
+                
+            } catch (error) {
+                console.error("❌ Erro no detector facial:", error);
+                // Fallback: usar temporizador se detector falhar
+                setInterval(captureIfInPosition, 3000);
+            }
+        }
+        
+        // ============================================
+        // 3. DETECTAR ROSTOS
+        // ============================================
+        async function detectFaces() {
+            if (!faceDetector || isDetecting || !autoMode) return;
+            
+            isDetecting = true;
+            const video = document.getElementById('video');
+            
+            try {
+                // Detectar rostos no frame atual
+                const faces = await faceDetector.estimateFaces(video);
+                
+                if (faces.length > 0 && autoMode) {
+                    // Rosto detectado!
+                    showFaceDetected();
+                    
+                    // Verificar se o rosto está centralizado
+                    const face = faces[0];
+                    const videoWidth = video.videoWidth;
+                    const videoHeight = video.videoHeight;
+                    
+                    // Calcular posição do rosto
+                    const box = face.box;
+                    const centerX = box.xMin + (box.width / 2);
+                    const centerY = box.yMin + (box.height / 2);
+                    
+                    // Verificar se está no centro (dentro do círculo)
+                    const targetX = videoWidth / 2;
+                    const targetY = videoHeight / 2;
+                    const distance = Math.sqrt(
+                        Math.pow(centerX - targetX, 2) + 
+                        Math.pow(centerY - targetY, 2)
+                    );
+                    
+                    // Se está perto do centro e já passaram 3 segundos desde a última foto
+                    const now = Date.now();
+                    if (distance < 150 && (now - lastCaptureTime) > 3000) {
+                        capturePhoto();
+                        lastCaptureTime = now;
+                    }
+                } else {
+                    hideFaceDetected();
+                }
+                
+            } catch (error) {
+                console.error("Erro na detecção:", error);
+            }
+            
+            isDetecting = false;
+            
+            // Continuar detecção
+            if (autoMode) {
+                requestAnimationFrame(detectFaces);
+            }
+        }
+        
+        // ============================================
+        // 4. MOSTRAR INDICADOR DE ROSTO DETECTADO
+        // ============================================
+        function showFaceDetected() {
+            const indicator = document.getElementById('faceDetected');
+            indicator.style.display = 'block';
+            
+            // Contagem regressiva
+            let count = 3;
+            const countdown = setInterval(() => {
+                indicator.textContent = `👤 ROSTO DETECTADO - FOTO EM ${count}...`;
+                count--;
+                
+                if (count < 0) {
+                    clearInterval(countdown);
+                    indicator.style.display = 'none';
+                }
+            }, 1000);
+        }
+        
+        function hideFaceDetected() {
+            document.getElementById('faceDetected').style.display = 'none';
+        }
+        
+        // ============================================
+        // 5. CAPTURAR FOTO (AUTOMÁTICA)
+        // ============================================
+        function capturePhoto() {
+            if (!mediaStream) return;
+            
+            const video = document.getElementById('video');
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Configurar canvas
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            // Desenhar frame (espelhado)
+            ctx.translate(canvas.width, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            // Criar objeto da foto
+            const photoData = canvas.toDataURL('image/jpeg', 0.9);
+            const timestamp = new Date();
+            
+            const photo = {
+                id: Date.now(),
+                data: photoData,
+                time: timestamp.toLocaleTimeString('pt-BR'),
+                date: timestamp.toLocaleDateString('pt-BR'),
+                number: photos.length + 1
+            };
+            
+            // Adicionar à lista
+            photos.push(photo);
+            
+            // Atualizar interface
+            updateGallery();
+            updateCounter();
+            
+            // Efeitos visuais
+            flashEffect();
+            playCaptureSound();
+            
+            console.log(`✅ Foto ${photo.number} capturada automaticamente!`);
+        }
+        
+        // ============================================
+        // 6. ATUALIZAR GALERIA
+        // ============================================
+        function updateGallery() {
+            const gallery = document.getElementById('gallery');
+            
+            // Se for a primeira foto, limpar placeholder
+            if (photos.length === 1) {
+                gallery.innerHTML = '';
+            }
+            
+            // Adicionar última foto
+            const lastPhoto = photos[photos.length - 1];
+            const photoElement = document.createElement('img');
+            photoElement.className = 'photo new';
+            photoElement.src = lastPhoto.data;
+            photoElement.alt = `Foto ${lastPhoto.number}`;
+            photoElement.title = `Foto ${lastPhoto.number} - ${lastPhoto.time}`;
+            
+            // Adicionar à galeria (no início)
+            gallery.insertBefore(photoElement, gallery.firstChild);
+            
+            // Limitar a 20 fotos na galeria
+            if (gallery.children.length > 20) {
+                gallery.removeChild(gallery.lastChild);
+            }
+            
+            // Evento de clique para ampliar
+            photoElement.addEventListener('click', function() {
+                showFullscreen(this.src);
+            });
+            
+            // Remover animação após 1 segundo
+            setTimeout(() => {
+                photoElement.classList.remove('new');
+            }, 1000);
+        }
+        
+        // ============================================
+        // 7. EFEITOS VISUAIS E SONOROS
+        // ============================================
+        function flashEffect() {
+            const cameraSection = document.querySelector('.camera-section');
+            const originalBorder = cameraSection.style.border;
+            
+            // Flash branco
+            cameraSection.style.boxShadow = '0 0 80px #ffffff';
+            cameraSection.style.border = '5px solid #ffffff';
+            
+            // Voltar ao normal após 300ms
+            setTimeout(() => {
+                cameraSection.style.boxShadow = '0 0 40px rgba(0,255,128,0.3)';
+                cameraSection.style.border = '5px solid #00ff80';
+            }, 300);
+        }
+        
+        function playCaptureSound() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                // Som de captura (beep curto)
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.1);
+                
+            } catch (e) {
+                // Ignorar se áudio não funcionar
+            }
+        }
+        
+        // ============================================
+        // 8. ATUALIZAR CONTADOR
+        // ============================================
+        function updateCounter() {
+            const counterElement = document.getElementById('counter');
+            counterElement.textContent = photos.length;
+            
+            // Efeito no contador
+            counterElement.style.transform = 'scale(1.2)';
+            counterElement.style.color = '#ff0080';
+            
+            setTimeout(() => {
+                counterElement.style.transform = 'scale(1)';
+                counterElement.style.color = '#00ffff';
+            }, 300);
+        }
+        
+        // ============================================
+        // 9. FUNÇÕES DE CONTROLE
+        // ============================================
+        function toggleAutoMode() {
+            autoMode = !autoMode;
+            const button = document.getElementById('autoBtn');
+            const status = document.getElementById('status');
+            
+            if (autoMode) {
+                button.innerHTML = '⏸️ PAUSAR MODO AUTOMÁTICO';
+                status.textContent = '✅ MODO AUTOMÁTICO ATIVADO';
+                status.className = 'status on';
+                
+                // Retomar detecção
+                if (faceDetector) {
+                    detectFaces();
+                }
+                
+                alert('Modo automático ATIVADO! As fotos serão tiradas automaticamente.');
+            } else {
+                button.innerHTML = '▶️ ATIVAR MODO AUTOMÁTICO';
+                status.textContent = '⏸️ MODO AUTOMÁTICO PAUSADO';
+                status.className = 'status off';
+                hideFaceDetected();
+                
+                alert('Modo automático PAUSADO! Nenhuma foto será tirada automaticamente.');
+            }
+        }
+        
+        function downloadAllPhotos() {
+            if (photos.length === 0) {
+                alert('Nenhuma foto para baixar!');
+                return;
+            }
+            
+            alert(`📥 Iniciando download de ${photos.length} fotos...\n\nVerifique sua pasta de Downloads.`);
+            
+            // Baixar cada foto
+            photos.forEach((photo, index) => {
+                setTimeout(() => {
+                    const link = document.createElement('a');
+                    link.href = photo.data;
+                    link.download = `foto_auto_${index + 1}.jpg`;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                }, index * 500);
+            });
+            
+            // Baixar relatório
+            setTimeout(() => {
+                const report = `
+                    RELATÓRIO - CAPTURA AUTOMÁTICA
+                    ================================
+                    Data: ${new Date().toLocaleDateString('pt-BR')}
+                    Total de fotos: ${photos.length}
+                    Modo: Automático (detecção facial)
+                    
+                    Fotos capturadas automaticamente:
+                    ${photos.map((p, i) => `${i + 1}. ${p.time} - Foto ${p.number}`).join('\n')}
+                    
+                    Sistema desenvolvido para projeto escolar.
+                    Todas as fotos foram capturadas automaticamente.
+                `;
+                
+                const blob = new Blob([report], { type: 'text/plain' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = 'relatorio_fotos_automaticas.txt';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }, photos.length * 500 + 1000);
+        }
+        
+        function clearAllPhotos() {
+            if (photos.length === 0) return;
+            
+            if (confirm(`Tem certeza que deseja apagar todas as ${photos.length} fotos?\n\nEsta ação não pode ser desfeita!`)) {
+                photos = [];
+                document.getElementById('gallery').innerHTML = `
+                    <div style="grid-column: 1 / -1; text-align: center; padding: 50px; color: #666;">
+                        <div style="font-size: 4em;">📁</div>
+                        <p style="font-size: 1.5em; margin-top: 20px;">Galeria limpa</p>
+                        <p>Todas as fotos foram removidas</p>
+                    </div>
+                `;
+                updateCounter();
+                
+                alert('✅ Todas as fotos foram removidas!');
+            }
+        }
+        
+        // ============================================
+        // 10. VISUALIZAÇÃO EM TELA CHEIA
+        // ============================================
+        function showFullscreen(imageSrc) {
+            const overlay = document.createElement('div');
+            overlay.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0,0,0,0.95);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                z-index: 9999;
+                cursor: pointer;
+            `;
+            
+            const img = document.createElement('img');
+            img.src = imageSrc;
+            img.style.cssText = `
+                max-width: 90%;
+                max-height: 90%;
+                border-radius: 10px;
+                box-shadow: 0 0 50px rgba(255,255,255,0.3);
+            `;
+            
+            overlay.appendChild(img);
+            overlay.addEventListener('click', () => document.body.removeChild(overlay));
+            document.body.appendChild(overlay);
+        }
+        
+        // ============================================
+        // 11. FALLBACK: DETECÇÃO POR POSIÇÃO
+        // ============================================
+        function captureIfInPosition() {
+            if (!autoMode) return;
+            
+            const now = Date.now();
+            if (now - lastCaptureTime > 3000) {
+                // Simular que um rosto foi detectado (para fallback)
+                const shouldCapture = Math.random() > 0.7; // 30% chance
+                
+                if (shouldCapture) {
+                    capturePhoto();
+                    lastCaptureTime = now;
+                }
+            }
+        }
+        
+        // ============================================
+        // 12. INICIALIZAÇÃO
+        // ============================================
+        window.addEventListener('DOMContentLoaded', async () => {
+            console.log('🚀 Inicializando sistema de captura automática...');
+            
+            // Iniciar câmera
+            await startCamera();
+            
+            // Atalhos de teclado
+            document.addEventListener('keydown', (e) => {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    capturePhoto();
+                }
+                if (e.code === 'KeyP') {
+                    e.preventDefault();
+                    toggleAutoMode();
+                }
+            });
+            
+            // Informar atalhos
+            console.log('🎮 Atalhos: ESPAÇO = Foto manual | P = Pausar/Ativar automático');
+        });
+        
+        // Parar câmera ao sair
+        window.addEventListener('beforeunload', () => {
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+            }
+        });
+    </script>
+</body>
+</html>
